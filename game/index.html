@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moonlit Market — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(1100px 620px at 50% -10%, #2c3468 0%, #141733 55%, #0b0e24 100%);
+    color: #f3ead8; min-height: 100vh; padding: 14px 18px 18px;
+  }
+  header { display: flex; align-items: baseline; gap: 16px; max-width: 1244px; margin: 0 auto 10px; }
+  h1 { font-size: 27px; letter-spacing: .4px; color: #ffd98a; white-space: nowrap; }
+  h1 .moon { color: #f7ead0; }
+  #levelName { font-size: 17px; font-weight: 700; color: #a8d8ff; white-space: nowrap; }
+  #tagline { font-size: 13.5px; color: #b9bce0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hud {
+    max-width: 1244px; margin: 0 auto 12px; display: flex; align-items: stretch; gap: 10px;
+  }
+  .stat {
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,217,138,.28);
+    border-radius: 12px; padding: 6px 16px; text-align: center; min-width: 104px;
+  }
+  .stat .label { font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; color: #b9bce0; }
+  .stat .value { font-size: 26px; font-weight: 800; line-height: 1.15; color: #fff; }
+  .stat.hero { background: linear-gradient(160deg, #7a2e4a, #4a2358); border-color: #ffd98a; min-width: 150px; }
+  .stat.hero .value { font-size: 34px; color: #ffd98a; }
+  .stat.hero .sub { font-size: 12px; color: #f3d9c8; margin-top: -2px; }
+  #timer.urgent { color: #ff7b72; }
+  #combo { color: #39e07a; font-size: 20px; padding-top: 4px; }
+  .spacer { flex: 1; }
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  button, select {
+    font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    background: #232a52; color: #f3ead8; border: 1px solid rgba(168,216,255,.45);
+    border-radius: 10px; padding: 9px 14px;
+  }
+  button:hover:not(:disabled), select:hover { background: #2e3768; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.active { background: #7a2e4a; border-color: #ffd98a; color: #ffd98a; }
+  #nextBtn { background: #1e6b45; border-color: #39e07a; color: #eafff2; }
+  .boards { display: flex; gap: 16px; justify-content: center; max-width: 1244px; margin: 0 auto; }
+  figure { flex: 1 1 0; max-width: 614px; }
+  figcaption {
+    display: flex; justify-content: space-between; font-size: 12.5px; letter-spacing: 1.4px;
+    text-transform: uppercase; color: #b9bce0; padding: 0 4px 6px;
+  }
+  figcaption b { color: #ffd98a; }
+  canvas {
+    display: block; width: 100%; height: auto; border-radius: 14px; cursor: crosshair;
+    border: 3px solid rgba(255,217,138,.55); box-shadow: 0 14px 34px rgba(0,0,0,.5);
+    background: #1b2a52;
+  }
+  canvas.shake { animation: shake .38s ease; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-7px); } 45% { transform: translateX(6px); }
+    70% { transform: translateX(-4px); } 88% { transform: translateX(3px); }
+  }
+  .below { max-width: 1244px; margin: 12px auto 0; display: flex; align-items: center; gap: 16px; }
+  #message { font-size: 16px; font-weight: 600; color: #ffe9a8; flex: 1; }
+  #progress { display: flex; gap: 7px; }
+  #progress .dot {
+    width: 15px; height: 15px; border-radius: 50%;
+    border: 2px solid rgba(255,217,138,.6); background: transparent;
+  }
+  #progress .dot.on { background: #39e07a; border-color: #39e07a; }
+  #levelTabs { display: flex; gap: 8px; }
+  #levelTabs button.cleared { border-color: #39e07a; color: #9df0bd; }
+  footer { max-width: 1244px; margin: 10px auto 0; font-size: 12.5px; color: #8b90bd; }
+  kbd {
+    background: #232a52; border: 1px solid rgba(168,216,255,.4); border-bottom-width: 3px;
+    border-radius: 5px; padding: 0 6px; font-family: inherit;
+  }
+  @media (max-width: 1020px) {
+    body { padding: 10px 12px 12px; }
+    h1 { font-size: 21px; }
+    #levelName { font-size: 14px; }
+    #tagline { display: none; }
+    .stat { min-width: 78px; padding: 4px 10px; }
+    .stat.hero { min-width: 118px; }
+    .stat .value { font-size: 20px; }
+    .stat.hero .value { font-size: 27px; }
+    button, select { font-size: 12.5px; padding: 7px 9px; }
+    #message { font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1><span class="moon">☾</span> Moonlit Market</h1>
+    <div id="levelName">Level 1 · Moonlit Market</div>
+    <div id="tagline">Lanterns, tea stalls and one very smug cat.</div>
+  </header>
+
+  <div class="hud">
+    <div class="stat hero">
+      <div class="label">Differences left</div>
+      <div class="value" id="remaining">8</div>
+      <div class="sub" id="foundCount">0 / 8 found</div>
+    </div>
+    <div class="stat"><div class="label">Time</div><div class="value" id="timer">2:30</div></div>
+    <div class="stat"><div class="label">Score</div><div class="value" id="score">0</div></div>
+    <div class="stat"><div class="label">Combo</div><div class="value" id="combo">—</div></div>
+    <div class="spacer"></div>
+    <div class="controls">
+      <select id="difficulty" title="Difficulty">
+        <option value="relaxed">Relaxed</option>
+        <option value="classic" selected>Classic</option>
+        <option value="sharp">Sharp-eye</option>
+      </select>
+      <button id="hintBtn" type="button">Hint (<span id="hintsLeft">3</span>)</button>
+      <button id="dailyBtn" type="button">Daily seed</button>
+      <button id="muteBtn" type="button">Sound: on</button>
+      <button id="restartBtn" type="button">Restart</button>
+      <button id="nextBtn" type="button" hidden>Next level →</button>
+    </div>
+  </div>
+
+  <div class="boards">
+    <figure>
+      <figcaption><span>Original</span><b>click a difference</b></figcaption>
+      <canvas id="panelLeft" width="560" height="420"></canvas>
+    </figure>
+    <figure>
+      <figcaption><span>Altered copy</span><b>spot what changed</b></figcaption>
+      <canvas id="panelRight" width="560" height="420"></canvas>
+    </figure>
+  </div>
+
+  <div class="below">
+    <div id="message">Find all the differences. Click either picture!</div>
+    <div id="progress"></div>
+    <div id="levelTabs">
+      <button type="button">1 · Market</button>
+      <button type="button">2 · Harbour</button>
+      <button type="button">3 · Garden</button>
+    </div>
+  </div>
+
+  <footer>
+    Wrong clicks cost time and break your combo · hints ring one hiding spot but earn no points ·
+    keys <kbd>H</kbd> hint <kbd>R</kbd> restart <kbd>1</kbd>–<kbd>3</kbd> level <kbd>M</kbd> mute ·
+    every scene is painted live in code — no images, works fully offline.
+  </footer>
+
+  <script src="src/scene-data.js"></script>
+  <script src="src/render.js"></script>
+  <script src="src/game.js"></script>
+</body>
+</html>
